@@ -1,0 +1,21 @@
+arxiv:
+  max_results: 15
+  sort_by: "relevance"  # relevance, lastUpdatedDate, submittedDate
+  download_dir: "data/downloads"
+
+graph:
+  pagerank_alpha: 0.85
+  min_degree_centrality: 0.1
+
+rag:
+  chunk_size: 500
+  chunk_overlap: 50
+  embedding_model: "all-MiniLM-L6-v2"
+  index_path: "data/vector_store"
+
+api:
+  host: "0.0.0.0"
+  port: 8003
+
+ui:
+  port: 8504
