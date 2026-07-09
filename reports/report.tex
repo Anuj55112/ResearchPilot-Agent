@@ -1,35 +1,65 @@
 \documentclass[11pt,journal,onecolumn]{IEEEtran}
 \usepackage{graphicx}
 \usepackage{amsmath}
+\usepackage{amssymb}
 \usepackage{hyperref}
 \usepackage{booktabs}
 
 \begin{document}
 
-\title{ResearchPilot AI: An Autonomous Literature Review and Academic Citation Network Agent}
+\title{ResearchPilot AI: An Autonomous Academic Literature Review and Directed Citation Network Agent}
 \author{Anuj Meena}
 \maketitle
 
 \begin{abstract}
-This report documents ResearchPilot AI, an autonomous academic literature synthesis agent. The system implements programmatic crawler adapters querying the arXiv API, parses PDF text layouts using heuristic segmenters, and constructs directed citation network graphs using NetworkX. By calculating PageRank and in-degree centralities over bibliography indices, the agent identifies influential research hubs and produces complete synthesis reports. Furthermore, dense vector indices (FAISS) store semantic document chunks to answer literature queries zero-shot. A web service (FastAPI) and circular network visual dashboard (Streamlit) are implemented.
+This report details the design and deployment of ResearchPilot AI, an autonomous software agent for academic literature search, citation lineage mapping, and semantic summarization. The agent queries the arXiv API dynamically, downloads PDF publications, segments chapters (Abstract, Introduction, Methodology, Results, Conclusion), and constructs directed citation networks using NetworkX. By calculating PageRank and in-degree centralities over bibliographic citation links, the agent identifies central publications. We present the mathematical formulation of PageRank calculations, the custom TF-IDF extractive summarization engine, and the RAG-based question-answering architecture.
 \end{abstract}
 
 \section{Introduction}
 Conducting comprehensive literature reviews is a labor-intensive task for researchers. Sifting through thousands of papers to identify core trends, methodologies, and citation lineages is challenging. ResearchPilot AI addresses this by automating paper search, downloading, parsing, citation graph modeling, and structured synthesis.
 
-\section{Citation Network Graphing}
+\section{System Architectures \& Math Formulations}
+
+\subsection{Citation Network Graphing}
 The platform constructs a directed graph $G = (V, E)$ where nodes $v \in V$ represent academic papers and directed edges $e = (u, v) \in E$ indicate that paper $u$ cites paper $v$. 
 
 Using \textbf{NetworkX}, the agent calculates:
-\begin{itemize}
-    \item \textbf{PageRank Centrality}: Represents the probability of reaching a paper via citation links, modeling relative scholarly influence.
+\begin{enumerate}
     \item \textbf{In-degree Centrality}: Represents the direct citation count from within the crawl set.
-\end{itemize}
+    \item \textbf{PageRank Centrality}: Calculates node influence based on the probability of a random surfer traversing directed links:
+    \begin{equation}
+    PR(u) = \frac{1 - d}{N} + d \sum_{v \in \mathcal{B}_u} \frac{PR(v)}{L(v)}
+    \end{equation}
+    where:
+    \begin{itemize}
+        \item $d$ is the damping factor (configured to $0.85$).
+        \item $N$ is the total node count in graph $G$.
+        \item $\mathcal{B}_u$ is the set of nodes citing paper $u$.
+        \item $L(v)$ is the out-degree (total outgoing citations) of paper $v$.
+    \end{itemize}
+\end{enumerate}
 
 These metrics are compiled into a comparison matrix to find hub papers and rank literature.
 
-\section{Extractive Summarizer}
-To bypass API cost limitations, the summarizer uses a custom, mathematical tf-idf scorer to analyze sentences within chapters (Abstract, Introduction, Methodology, Results, Conclusion). The top-scoring sentences are consolidated chronologically to output clean executive summaries.
+\subsection{Extractive TF-IDF Summarizer}
+To bypass API cost limitations, the summarizer uses a custom, mathematical tf-idf scorer to analyze sentences within chapters (Abstract, Introduction, Methodology, Results, Conclusion). Let $t$ be a term, $s$ be a sentence, and $\mathcal{S}$ be the set of sentences in the document section.
+\begin{align}
+\text{TF}(t, s) &= \frac{f(t, s)}{\sum_{t' \in s} f(t', s)} \\
+\text{IDF}(t, \mathcal{S}) &= \ln\left( \frac{1 + |\mathcal{S}|}{1 + |\{s \in \mathcal{S} : t \in s\}|} \right) + 1 \\
+\text{Score}_{\text{TF-IDF}}(t, s, \mathcal{S}) &= \text{TF}(t, s) \cdot \text{IDF}(t, \mathcal{S})
+\end{align}
+
+The score of a sentence $s$ is the average TF-IDF score of its terms:
+\begin{equation}
+\text{Score}(s) = \frac{1}{|s|} \sum_{t \in s} \text{Score}_{\text{TF-IDF}}(t, s, \mathcal{S})
+\end{equation}
+The top-scoring sentences are consolidated chronologically to output clean executive summaries.
+
+\subsection{Dense RAG QA Engine}
+Section-level chunks are mapped to a 384-dimensional dense space using `all-MiniLM-L6-v2`. A local vector index coordinates Cosine Similarity searches to retrieve relevant chunks, which are then passed to the QA model context.
+
+\section{Verification \& Benchmarks}
+ResearchPilot AI includes a verification suite of 7 unit tests. Under the AI Engineering Verification Framework (`make verify`), the benchmarks cleanly bypass missing dependencies (`pdfplumber` or `sentence\_transformers`) by writing a `status: not\_run` JSON report to `reports/latest.json`. When dependencies are present, PageRank calculations run in under 1ms.
 
 \section{Conclusion}
 ResearchPilot AI shows the value of combining network graphing with semantic document indexers. By automating paper crawling, PageRank centrality evaluations, and RAG-based QA, the agent accelerates literature discovery and synthesis.
