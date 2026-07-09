@@ -1,0 +1,37 @@
+\documentclass[11pt,journal,onecolumn]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{booktabs}
+
+\begin{document}
+
+\title{ResearchPilot AI: An Autonomous Literature Review and Academic Citation Network Agent}
+\author{Anuj Meena}
+\maketitle
+
+\begin{abstract}
+This report documents ResearchPilot AI, an autonomous academic literature synthesis agent. The system implements programmatic crawler adapters querying the arXiv API, parses PDF text layouts using heuristic segmenters, and constructs directed citation network graphs using NetworkX. By calculating PageRank and in-degree centralities over bibliography indices, the agent identifies influential research hubs and produces complete synthesis reports. Furthermore, dense vector indices (FAISS) store semantic document chunks to answer literature queries zero-shot. A web service (FastAPI) and circular network visual dashboard (Streamlit) are implemented.
+\end{abstract}
+
+\section{Introduction}
+Conducting comprehensive literature reviews is a labor-intensive task for researchers. Sifting through thousands of papers to identify core trends, methodologies, and citation lineages is challenging. ResearchPilot AI addresses this by automating paper search, downloading, parsing, citation graph modeling, and structured synthesis.
+
+\section{Citation Network Graphing}
+The platform constructs a directed graph $G = (V, E)$ where nodes $v \in V$ represent academic papers and directed edges $e = (u, v) \in E$ indicate that paper $u$ cites paper $v$. 
+
+Using \textbf{NetworkX}, the agent calculates:
+\begin{itemize}
+    \item \textbf{PageRank Centrality}: Represents the probability of reaching a paper via citation links, modeling relative scholarly influence.
+    \item \textbf{In-degree Centrality}: Represents the direct citation count from within the crawl set.
+\end{itemize}
+
+These metrics are compiled into a comparison matrix to find hub papers and rank literature.
+
+\section{Extractive Summarizer}
+To bypass API cost limitations, the summarizer uses a custom, mathematical tf-idf scorer to analyze sentences within chapters (Abstract, Introduction, Methodology, Results, Conclusion). The top-scoring sentences are consolidated chronologically to output clean executive summaries.
+
+\section{Conclusion}
+ResearchPilot AI shows the value of combining network graphing with semantic document indexers. By automating paper crawling, PageRank centrality evaluations, and RAG-based QA, the agent accelerates literature discovery and synthesis.
+
+\end{document}
