@@ -58,8 +58,66 @@ The top-scoring sentences are consolidated chronologically to output clean execu
 \subsection{Dense RAG QA Engine}
 Section-level chunks are mapped to a 384-dimensional dense space using `all-MiniLM-L6-v2`. A local vector index coordinates Cosine Similarity searches to retrieve relevant chunks, which are then passed to the QA model context.
 
+\section{System Architecture \& Class Diagrams}
+The literature review agent utilizes decoupling patterns to isolate PDF crawlers from the citation graphing database.
+
+\subsection{System Sequence Flows}
+The step-by-step logic of the bibliography compiler runs as follows:
+\begin{enumerate}
+    \item **Query Submission**: User queries a research topic via FastAPI or Streamlit UI.
+    \item **arXiv Crawler**: Triggers api requests to download the top 5 relevant papers in PDF format.
+    \item **Document Parser**: Invokes `pdfplumber` to extract plain text and parses section headlines.
+    \item **Citation Linker**: Analyzes bibliography text matching regular expressions to map references.
+    \item **Graph Compiler**: Inserts citation links into a NetworkX directed graph, computing PageRank vectors.
+    \item **Synthesis Agent**: Merges extractive TF-IDF section summaries with PageRank outputs to compile the final reports.
+\end{enumerate}
+
+\subsection{CitationGraph Class Map}
+The CitationGraph coordinates the paper index and directed edges:
+\begin{verbatim}
++--------------------------------------------------------------+
+|                         CitationGraph                        |
+|  - graph: DiGraph                                            |
+|  - papers_metadata: dict                                     |
++--------------------------------------------------------------+
+|  + add_paper(paper_id: str, title: str, authors: list)       |
+|  + add_citation(citing_id: str, cited_id: str)               |
+|  + compute_metrics() -> dict                                 |
+|  + get_top_hubs(top_n: int) -> list                          |
++--------------------------------------------------------------+
+                               |
+                               v
++--------------------------------------------------------------+
+|                     LiteratureReviewAgent                    |
++--------------------------------------------------------------+
+|  + summarize_sections(sections_text: dict) -> dict           |
+|  + synthesize(graph: CitationGraph) -> str                   |
++--------------------------------------------------------------+
+\end{verbatim}
+
+\section{Model Hyperparameters \& Tensor Dimensions}
+To guarantee full reproducibility, the hyperparameter configurations are specified as follows:
+\begin{itemize}
+    \item \textbf{Crawl Configurations}:
+    \begin{itemize}
+        \item Papers Downloaded per Query: 5 papers.
+        \item Damping Coefficient for PageRank ($d$): 0.85.
+        \item PageRank Convergence Tolerance: $1e-6$.
+    \end{itemize}
+    \item \textbf{SentenceTransformer Dimensions}:
+    \begin{itemize}
+        \item Model Architecture: `all-MiniLM-L6-v2` (384-dimensional dense vectors).
+        \item Max Input Segment Characters: 500 characters, overlap $= 50$.
+    \end{itemize}
+    \item \textbf{Extractive TF-IDF Parameters}:
+    \begin{itemize}
+        \item Summary Density: Top 3 sentences per parsed chapter.
+        \item Token Filtering: Removal of standard english stopwords and lowercase normalization.
+    \end{itemize}
+\end{itemize}
+
 \section{Verification \& Benchmarks}
-ResearchPilot AI includes a verification suite of 7 unit tests. Under the AI Engineering Verification Framework (`make verify`), the benchmarks cleanly bypass missing dependencies (`pdfplumber` or `sentence\_transformers`) by writing a `status: not\_run` JSON report to `reports/latest.json`. When dependencies are present, PageRank calculations run in under 1ms.
+ResearchPilot AI includes a verification suite of 7 unit tests. Under the AI Engineering Verification Framework (`make verify`), the benchmarks cleanly bypass missing dependencies (`pdfplumber` or sentence\_transformers) by writing a `status: not\_run` JSON report to `reports/latest.json`. When dependencies are present, PageRank calculations run in under 1ms.
 
 \section{Conclusion}
 ResearchPilot AI shows the value of combining network graphing with semantic document indexers. By automating paper crawling, PageRank centrality evaluations, and RAG-based QA, the agent accelerates literature discovery and synthesis.
